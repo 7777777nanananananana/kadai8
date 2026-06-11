@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>課題8 提出ソースコード</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f5f5f5; }
+    h1 { color: #333; }
+    h2 { color: #1a5276; border-bottom: 2px solid #1a5276; padding-bottom: 4px; }
+    h3 { color: #555; margin-top: 20px; }
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+    .modified {
+      background-color: #ffff00;
+      color: #000;
+      border-radius: 2px;
+    }
+    .section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .legend {
+      background: #fffde7;
+      border: 2px solid #f9a825;
+      border-radius: 6px;
+      padding: 10px 16px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+    td, th { border: 1px solid #ccc; padding: 8px 12px; font-size: 13px; }
+    th { background: #e8eaf6; }
+  </style>
+</head>
+<body>
+
+<h1>課題8 ソースコード提出</h1>
+
+<div class="legend">
+  <strong>凡例：</strong> <span class="modified">黄色ハイライト</span> = 修正・追加した箇所
+</div>
+
+<!-- ==================== 演習1 ==================== -->
+<h2>演習１：index.html / script.js の修正</h2>
+
+<div class="section">
+  <table>
+    <tr><th>演習</th><th>内容</th><th>修正ファイル</th></tr>
+    <tr><td>（１）</td><td>表示間隔を視認できる最速に変更</td><td>script.js</td></tr>
+    <tr><td>（２）</td><td>performance.now()で間隔を計測・表示</td><td>script.js / index.html</td></tr>
+    <tr><td>（３）</td><td>加速度の桁数を toFixed(3) で統一</td><td>script.js</td></tr>
+    <tr><td>（４）</td><td>Y軸・Z軸の端末向き判定を追加</td><td>script.js</td></tr>
+  </table>
+
+  <h3>script.js</h3>
+  <pre>
+<span class="modified">// 表示間隔調整
+const TIME_INTERVAL = 1; // 演習１（１）：視認できる最速に変更（毎イベント更新）
+let cnt = 1;</span>
+
+// 端末の向きの表示するためのパラメータ
+const THRESHOLD = 5;
+
+<span class="modified">// 実行速度計測開始時間（演習１（２））
+let start = 0;</span>
+
+
+/* ---------------------------------------
+ * ウィンドウがロードされたときに
+ * 加速度センサの使用が許可されているかの確認する
+ * （許可されていない場合はボタンを表示する）
+ * --------------------------------------*/
+window.onload = () => {
+  if (window.DeviceOrientationEvent) {
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      SetButtonDisplay("ON");
+    }
+    else {
+      SetButtonDisplay("OFF");
+      window.addEventListener("devicemotion", GetDeviceMotion);
+    }
+  }
+}
+
+
+/* ---------------------------------------
+ * 加速度センサの使用が許可されているかの確認
+ * --------------------------------------*/
+let SetButtonDisplay = (status) => {
+  let element = document.getElementById("sensor-request");
+  if(status == "ON") { element.style.display = "block"; }
+  else if(status == "OFF") { element.style.display = "none"; }
+}
+
+
+/* ---------------------------------------
+ * ユーザーが「センサを有効にする」ボタンを押したときの処理
+ * --------------------------------------*/
+let ClickRequestDeviceSensor = () => {
+  DeviceMotionEvent.requestPermission().then(function (response) {
+    if (response === "granted") {
+      window.addEventListener("devicemotion", GetDeviceMotion);
+      SetButtonDisplay("OFF");
+    }
+  }).catch(function (e) { console.log(e); });
+}
+
+
+/* ---------------------------------------
+ * 傾き(重力加速度)の取得
+ * --------------------------------------*/
+let GetDeviceMotion = (e) => {
+  e.preventDefault();
+
+  if (TIME_INTERVAL == cnt) {
+    let acg = e.accelerationIncludingGravity;
+
+    // センサの生データを表示する
+<span class="modified">    SetAccValue("acc-gx", acg.x.toFixed(3)); // 演習１（３）：toFixed(3)で桁数統一
+    SetAccValue("acc-gy", acg.y.toFixed(3));
+    SetAccValue("acc-gz", acg.z.toFixed(3));</span>
+
+<span class="modified">    // 表示間隔を計測して表示する（演習１（２））
+    if (start != 0) {
+      let interval_time = (performance.now() - start).toFixed(3);
+      let element = document.getElementById("interval-time");
+      element.value = interval_time;
+    }
+    start = performance.now();</span>
+
+    // X軸：センサ値をもとに端末の方向を表示する
+    if(acg.x > THRESHOLD) { SetAccValue("x-position", "右側に傾いています"); }
+    else if(acg.x &lt; -1*THRESHOLD) { SetAccValue("x-position", "左側に傾いています"); }
+    else { SetAccValue("x-position", "傾いていません"); }
+
+<span class="modified">    // Y軸（演習１（４））
+    if(acg.y > THRESHOLD) { SetAccValue("y-position", "下を向いています"); }
+    else if(acg.y &lt; -1*THRESHOLD) { SetAccValue("y-position", "上を向いています"); }
+    else { SetAccValue("y-position", "傾いていません"); }
+
+    // Z軸（演習１（４））
+    if(acg.z > THRESHOLD) { SetAccValue("z-position", "表を向いています"); }
+    else if(acg.z &lt; -1*THRESHOLD) { SetAccValue("z-position", "裏を向いています"); }
+    else { SetAccValue("z-position", "傾いていません"); }</span>
+
+    cnt = 0;
+  }
+  cnt++;
+}
+
+
+/* ---------------------------------------
+ * センサから取得した値をフォームに表示する
+ * --------------------------------------*/
+let SetAccValue = (element_id, value) => {
+  let element = document.getElementById(element_id);
+  element.value = value;
+}
+  </pre>
+
+  <h3>index.html</h3>
+  <pre>
+&lt;!DOCTYPE html&gt;
+&lt;html lang="ja"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;
+  &lt;title&gt;加速度センサーの値を取る&lt;/title&gt;
+  &lt;link rel="stylesheet" href="css/style.css" /&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="sensor-request" onclick="ClickRequestDeviceSensor();"&gt;センサーの有効化&lt;/div&gt;
+
+  &lt;h1&gt;重力加速度[m/s^2]&lt;/h1&gt;
+  &lt;div class="data-area"&gt;
+    &lt;div&gt;&lt;span&gt;X&lt;/span&gt;&lt;input id="acc-gx" /&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span&gt;Y&lt;/span&gt;&lt;input id="acc-gy" /&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span&gt;Z&lt;/span&gt;&lt;input id="acc-gz" /&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;h1&gt;現在の端末の向き&lt;/h1&gt;
+  &lt;div class="data-area"&gt;
+    &lt;div&gt;&lt;span&gt;X&lt;/span&gt;&lt;input id="x-position" /&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span&gt;Y&lt;/span&gt;&lt;input id="y-position" /&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span&gt;Z&lt;/span&gt;&lt;input id="z-position" /&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;script src="js/script.js"&gt;&lt;/script&gt;
+
+<span class="modified">  &lt;!--演習(2)表示間隔も追加--&gt;
+  &lt;h1&gt;表示間隔[ms]&lt;/h1&gt;
+  &lt;div class="data-area"&gt;
+    &lt;div&gt;&lt;span&gt;間隔&lt;/span&gt;&lt;input id="interval-time" /&gt;&lt;/div&gt;
+  &lt;/div&gt;</span>
+
+&lt;/body&gt;
+&lt;/html&gt;
+  </pre>
+</div>
+
+<!-- ==================== 演習2 ==================== -->
+<h2>演習２：ball.html / ball_script.js / ball_style.css の修正</h2>
+
+<div class="section">
+  <table>
+    <tr><th>演習</th><th>内容</th><th>修正ファイル</th></tr>
+    <tr><td>（１）</td><td>回転角度（alpha/beta/gamma）センサ値を表示</td><td>ball_script.js / ball.html</td></tr>
+    <tr><td>（２）</td><td>ボールエリアを 200px → 80vmin に拡大</td><td>ball_style.css</td></tr>
+  </table>
+
+  <h3>ball_script.js</h3>
+  <pre>
+const ball = document.getElementById("ball");
+const garden = document.getElementById("garden");
+const maxX = garden.clientWidth - ball.clientWidth;
+const maxY = garden.clientHeight - ball.clientHeight;
+
+<span class="modified">// 表示間隔調整（演習２（１）：演習１と同じ）
+const TIME_INTERVAL = 1;
+let cnt = 1;</span>
+
+
+/* 省略（window.onload / SetButtonDisplay / ClickRequestDeviceSensor は変更なし） */
+
+
+/* ---------------------------------------
+ * 端末の回転の取得
+ * --------------------------------------*/
+let GetDeviceOrientation = (e) => {
+
+<span class="modified">  // 演習２（１）：回転角度のセンサ値を表示
+  if (TIME_INTERVAL == cnt) {
+    SetValue("rot-alpha", e.alpha.toFixed(3));
+    SetValue("rot-beta",  e.beta.toFixed(3));
+    SetValue("rot-gamma", e.gamma.toFixed(3));
+    cnt = 0;
+  }
+  cnt++;</span>
+
+  let x = e.beta;   // [-180, 180]
+  let y = e.gamma;  // [-90, 90]
+
+  if (x > 90)  { x = 90; }
+  if (x &lt; -90) { x = -90; }
+  x += 90;
+  y += 90;
+
+  ball.style.left = `${(maxY * y) / 180 - 10}px`;
+  ball.style.top  = `${(maxX * x) / 180 - 10}px`;
+}
+
+
+<span class="modified">/* ---------------------------------------
+ * 値をフォームに表示する（演習２（１）：新規追加）
+ * --------------------------------------*/
+let SetValue = (element_id, value) => {
+  let element = document.getElementById(element_id);
+  element.value = value;
+}</span>
+  </pre>
+
+  <h3>ball.html</h3>
+  <pre>
+&lt;!DOCTYPE html&gt;
+&lt;html lang="ja"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;
+  &lt;title&gt;加速度センサー(回転)の値を取る&lt;/title&gt;
+  &lt;link rel="stylesheet" href="css/ball_style.css" /&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="sensor-request" onclick="ClickRequestDeviceSensor();"&gt;センサーの有効化&lt;/div&gt;
+
+  &lt;div id="garden"&gt;
+    &lt;div id="ball"&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;p&gt;X 軸と Y 軸に沿って回転させ、ボールがそれぞれ上下左右に移動するのを確認しよう&lt;/p&gt;
+
+<span class="modified">  &lt;!-- 演習２（１）：回転角度センサ値の表示エリアを追加 --&gt;
+  &lt;h1&gt;回転速度[degree/s]&lt;/h1&gt;
+  &lt;div class="data-area"&gt;
+    &lt;div&gt;&lt;span&gt;alpha（Z軸）&lt;/span&gt;&lt;input id="rot-alpha" /&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span&gt;beta（X軸）&lt;/span&gt;&lt;input id="rot-beta" /&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span&gt;gamma（Y軸）&lt;/span&gt;&lt;input id="rot-gamma" /&gt;&lt;/div&gt;
+  &lt;/div&gt;</span>
+
+  &lt;script src="js/ball_script.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+  </pre>
+
+  <h3>ball_style.css（演習２（２）：ボールエリア拡大）</h3>
+  <pre>
+/* 省略（html, body / #sensor-request は変更なし） */
+
+<span class="modified">/* 演習２（２）：200px × 200px → 80vmin × 80vmin に拡大 */
+#garden {
+  position: relative;
+  width: 80vmin;
+  height: 80vmin;
+  border: 5px solid #ccc;
+  border-radius: 10px;
+}</span>
+
+#ball {
+  position: absolute;
+  top: 90px;
+  left: 90px;
+  width: 20px;
+  height: 20px;
+  background: green;
+  border-radius: 100%;
+}
+  </pre>
+</div>
+
+</body>
+</html>
